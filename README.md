@@ -6,6 +6,61 @@ Constellation.
 No migration, no model, no route, no view. `composer require`, two keys in
 `.env` (token and endpoint), and the Laravel scheduler running.
 
+## Install with your coding agent
+
+The fastest way: open your coding agent (Claude Code, Cursor, Codex…) on the
+app, and paste the prompt below — the copy button is in the top-right corner of
+the block. In Constellation, **Connect your app** gives you the same prompt
+with your token and endpoint already filled in.
+
+The agent installs the package, checks the scheduler, the workers and the cache
+store of your deployment, commits on a new branch, and ends with what is left
+for you to do on the server. It never writes the token into a committed file
+and never sends a real snapshot from your machine: the first snapshot a token
+sends ties it to the environment it came from.
+
+<!-- Same text as App\Environments\ConnectInstructions::agentPrompt() in the
+Constellation app, without a token: change both together. -->
+
+```text
+Install Constellation in this Laravel app.
+
+Constellation writes a monthly maintenance report for the apps I maintain. Its package, ultraviolettes/constellation-for-laravel, sends a small health snapshot (versions, queues, failed jobs, scheduled tasks, backups) every 15 minutes from the Laravel scheduler. Full docs: https://github.com/ultraviolettes/constellation-for-laravel
+
+1. Check that the app runs Laravel 12 (PHP 8.2+) or Laravel 13 (PHP 8.3+). If it doesn't, stop and tell me.
+
+2. Run: composer require ultraviolettes/constellation-for-laravel
+   Don't publish the config and don't add anything to routes/console.php: the package registers its own scheduled task.
+
+3. Add these two keys, without values, to .env.example:
+   CONSTELLATION_TOKEN=
+   CONSTELLATION_ENDPOINT=
+   Never write the token in .env, .env.example or any committed file, and never send a real snapshot from this machine: the first snapshot a token sends ties it to the environment it came from, so a send from here would get the deployment you want to monitor (usually production) refused.
+
+4. Check the install without sending anything:
+   CONSTELLATION_TOKEN=dry-run php artisan monitor:send --dry-run --pretty
+   It should print a JSON snapshot. If the local database or cache isn't available, say so and carry on.
+
+5. Look at how the app is deployed (Laravel Cloud, Forge, Vapor, Ploi, Docker, a deploy script…) and check that, on the deployment you want to monitor (usually production):
+   - the Laravel scheduler runs every minute (php artisan schedule:run);
+   - a queue worker runs on the default queue connection;
+   - every deploy restarts the workers (php artisan queue:restart, or php artisan horizon:terminate with Horizon). If the deploy script lives in this repository and doesn't, add it;
+   - the cache store is shared by all processes (redis, database, memcached or dynamodb; file only on a single server), not array.
+
+6. Commit composer.json, composer.lock, .env.example and any deploy change on a new branch. Don't push or deploy without asking me.
+
+7. End with what I still have to do, in this order:
+   - set these environment variables on the deployment you want to monitor (usually production):
+     CONSTELLATION_TOKEN=<the token shown by “Connect your app” in Constellation; ask me for it>
+     CONSTELLATION_ENDPOINT=<the endpoint shown by “Connect your app”>
+   - deploy;
+   - on the server: php artisan queue:restart, then php artisan monitor:send --sync;
+   - check with php artisan about --only=constellation.
+   If you can set environment variables on the hosting yourself (a CLI that is already signed in), offer to do it, and only do it once I say yes.
+```
+
+Prefer to do it by hand? The steps follow.
+
 ## Installation
 
 ### 1. Require the package
